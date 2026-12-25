@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "multi-target-tracking"
+version = "1.0.0"
+description = "Multi-target tracking (Kalman, alpha-beta, Hungarian, GOSPA, PDAF, JPDA, M-of-N) checked against closed forms"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "Veda Prakash Mohanarangan"}]
+requires-python = ">=3.10"
+dependencies = ["numpy"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.urls]
+Repository = "https://github.com/VedaMahi321/multi-target-tracking"
+
+[tool.setuptools.packages.find]
+include = ["mtt*"]
