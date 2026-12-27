@@ -97,6 +97,30 @@ for c = [2 3 0.9; 3 5 0.7]'
         abs(conf - want) < 4*sqrt(want*(1-want)/n) + 1e-4, abs(conf-want)) && ok;
 end
 
+% 9. GM-PHD (Vo and Ma 2006), written here without the Python code
+[F, Q, H] = cvmodel(1, 0.1); R = eye(2);
+m0 = [0;1;0;1]; P0 = diag([4 1 4 1]);
+mp = F*m0; Pp = F*P0*F' + Q; z = [1.3; 0.7];
+[W, M, P] = phd_update(1, mp, Pp, z, H, R, 1, 0);
+S = H*Pp*H' + R; K = Pp*H'/S; xk = mp + K*(z - H*mp); Pk = (eye(4) - K*H)*Pp;
+e = max([abs(W(1)), abs(W(2) - 1), max(abs(M(:,2) - xk)), max(abs(P(:,:,2) - Pk), [], 'all')]);
+ok = report('GM-PHD = Kalman (one target, Pd = 1, no clutter)', e < 1e-12, e) && ok;
+w = [0.7 0.2]; mm = [zeros(4,1) [10;0;10;0]]; PP = cat(3, eye(4), eye(4));
+[W] = phd_update(w, mm, PP, zeros(2,0), H, R, 0.8, 1e-3);
+e = abs(sum(W) - 0.2*sum(w));
+ok = report('GM-PHD no measurement: weight (1 - Pd) w', e < 1e-14, e) && ok;
+[W] = phd_update([1 1], [zeros(4,1) [40;0;40;0]], cat(3, eye(4), eye(4)), [0.2 40.3; -0.1 39.8], H, R, 0.9, 0);
+e = abs(sum(W) - (0.2 + 2));
+ok = report('GM-PHD two isolated detections add 2 targets', e < 1e-12, e) && ok;
+wc = rand(1,5) + 0.1; mc = randn(4,5); Pc = zeros(4,4,5);
+for i = 1:5, A = randn(4); Pc(:,:,i) = A*A' + eye(4); end
+Wm = sum(wc); mu = mc*wc'/Wm; Pm = zeros(4);
+for i = 1:5, d = mc(:,i) - mu; Pm = Pm + wc(i)*(Pc(:,:,i) + d*d'); end
+Pm = Pm/Wm; sec = zeros(4);
+for i = 1:5, sec = sec + wc(i)*(Pc(:,:,i) + mc(:,i)*mc(:,i)'); end
+e = max(abs(Pm + mu*mu' - sec/Wm), [], 'all');
+ok = report('GM-PHD merge keeps the second moment', e < 1e-10, e) && ok;
+
 if ok, disp('ALL PASS'); else, error('check_mtt failed'); end
 end
 
@@ -169,4 +193,18 @@ function ok = report(name, pass, err)
 if pass, s = 'PASS'; else, s = 'FAIL'; end
 fprintf('%-55s %s  (%.3g)\n', name, s, err);
 ok = pass;
+end
+
+function [W, M, P] = phd_update(w, m, Pp, Z, H, R, Pd, kappa)
+% PHD update for a Gaussian mixture; columns of m and Z are vectors.
+J = numel(w); nz = size(Z, 2);
+W = (1 - Pd)*w; M = m; P = Pp;
+for k = 1:nz
+    a = zeros(1, J); mk = zeros(size(m)); Pk = zeros(size(Pp));
+    for j = 1:J
+        S = H*Pp(:,:,j)*H' + R; K = Pp(:,:,j)*H'/S; nu = Z(:,k) - H*m(:,j);
+        a(j) = Pd*w(j)*mvn(nu, S); mk(:,j) = m(:,j) + K*nu; Pk(:,:,j) = (eye(size(m,1)) - K*H)*Pp(:,:,j);
+    end
+    W = [W, a/(kappa + sum(a))]; M = [M, mk]; P = cat(3, P, Pk);
+end
 end

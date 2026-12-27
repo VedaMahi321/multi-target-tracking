@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "multi-target-tracking"
-version = "1.0.0"
+version = "1.1.0"
 description = "Multi-target tracking (Kalman, alpha-beta, Hungarian, GOSPA, PDAF, JPDA, M-of-N) checked against closed forms"
 readme = "README.md"
 license = {text = "MIT"}
